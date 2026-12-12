@@ -998,7 +998,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
       <div>
         <div class="flabel">동반자 (이름 입력 후 Enter)</div>
         <div class="tag-wrap" id="compWrap" onclick="document.getElementById('compInput').focus()">
-          <input class="tag-input" id="compInput" placeholder="이름 입력 후 Enter" onkeyup="handleComp(event)">
+          <input class="tag-input" id="compInput" placeholder="이름 입력 후 Enter" enterkeyhint="done" onkeydown="handleComp(event)" oninput="handleCompInput(event)" onblur="flushCompInput()">
         </div>
       </div>
 
@@ -2122,6 +2122,7 @@ function resetRecur(){
 function resetForm(){
   formType='confirmed'; formComps=[]; formCourses=[]; formPhotos=[];
   resetRecur();
+  document.getElementById('compInput').value='';
   document.getElementById('f-date').value='';
   document.getElementById('f-time').value='';
   document.getElementById('f-green').value='';
@@ -2204,6 +2205,7 @@ function openEdit(id){
   document.getElementById('recurWrap').style.display='none';
   formType=s.type||'confirmed';
   formComps=[...(s.companions||[])];
+  document.getElementById('compInput').value='';
   formCourses=[...(s.courses||[])];
   formPhotos=[...(s.photos||[])];
   document.getElementById('f-date').value=s.date;
@@ -2225,6 +2227,7 @@ function openEdit(id){
   document.getElementById('formModal').style.display='flex';
 }
 async function saveSchedule(){
+  flushCompInput(); // Enter 없이 입력만 한 동반자도 저장
   const date=document.getElementById('f-date').value;
   if(!date){ alert('날짜를 입력해주세요.'); return; }
   if(!formCourses.length){ alert('골프장을 선택하거나 직접 입력해주세요.'); return; }
@@ -2468,13 +2471,30 @@ function addComp(name){
   return true;
 }
 
-// keyup 방식 — Enter, 쉼표 감지
+// Enter 감지 (한글 조합 중 Enter는 조합 완료 후 처리)
 function handleComp(e){
-  if(e.key==='Enter' || e.key===',' || e.keyCode===13 || e.keyCode===188){
+  if(e.key==='Enter' || e.keyCode===13){
     e.preventDefault();
-    const v=e.target.value.trim().replace(/,$/,'');
-    if(addComp(v)) e.target.value='';
+    if(e.isComposing || e.keyCode===229){ setTimeout(flushCompInput,0); return; }
+    flushCompInput();
   }
+}
+// 쉼표 입력 시 태그로 변환 (모바일 키보드는 keydown 키값이 없을 수 있음)
+function handleCompInput(e){
+  const inp=e.target;
+  if(!/[,，]/.test(inp.value)) return;
+  const parts=inp.value.split(/[,，]/);
+  const rest=parts.pop();
+  parts.forEach(p=>addComp(p));
+  inp.value=rest;
+}
+// 입력창에 남아 있는 이름을 태그로 확정 (blur·저장 시)
+function flushCompInput(){
+  const inp=document.getElementById('compInput');
+  if(!inp) return;
+  const v=inp.value.trim().replace(/[,，]+$/,'');
+  if(v) addComp(v);
+  inp.value='';
 }
 
 function removeComp(i){
