@@ -3023,8 +3023,8 @@ function renderGcalCard(){
     <div class="gcal-line"><strong>연결됨</strong> · 캘린더: ${gcalEsc(gcalCfg.calName)}<br>
       마지막 동기화: ${gcalCfg.lastSync?gcalFmtTime(gcalCfg.lastSync):'아직 없음'}
       ${gcalStatus?`<br><span class="${gcalError?'gcal-err':''}">${gcalEsc(gcalStatus)}</span>`:''}</div>
-    <div class="acct-btns">
-      <button class="acct-btn acct-btn-admin" onclick="gcalSync({interactive:true})" ${gcalBusy?'disabled':''}><svg class="icon" aria-hidden="true"><use href="#i-repeat"/></svg>지금 동기화</button>
+    <div class="acct-btns" style="flex-wrap:wrap;">
+      <button class="acct-btn acct-btn-admin" style="flex:1 1 100%;" onclick="gcalSync({interactive:true})" ${gcalBusy?'disabled':''}><svg class="icon" aria-hidden="true"><use href="#i-repeat"/></svg>지금 동기화</button>
       <button class="acct-btn" onclick="gcalOpenSetup()"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>설정</button>
       <button class="acct-btn acct-btn-logout" onclick="gcalDisconnect()">연결 해제</button>
     </div>
