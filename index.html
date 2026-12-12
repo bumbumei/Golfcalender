@@ -1109,6 +1109,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 var SECRET   = '__KEY__';
 var CAL_NAME = __CALNAME__;
 var TAG      = 'golfApp';
+var VERSION  = 2;
 var HOURS    = 5;   // 티오프 시간이 있는 일정의 기본 길이(시간)
 
 function doGet(){ return out_({ok:true, message:'Golf Calendar sync is running'}); }
@@ -1140,23 +1141,24 @@ function getCal_(){
 
 function handle_(req){
   var cal = getCal_(), tz = cal.getTimeZone(), stz = Session.getScriptTimeZone();
-  var res = {ok:true, calendar:cal.getName(), created:{}, errors:[]};
+  var res = {ok:true, v:VERSION, calendar:cal.getName(), created:{}, errors:[]};
+  var ctx = {cal:cal, range:req.range, map:null};
   if(req.action === 'ping') return res;
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try{
     (req.deletes || []).forEach(function(id){
-      try{ var ev = live_(cal, id); if(ev && !ev.isRecurringEvent()) ev.deleteEvent(); }
+      try{ var ev = find_(ctx, id); if(ev && !ev.isRecurringEvent()) ev.deleteEvent(); }
       catch(err){ res.errors.push({eventId:id, error:String(err)}); }
     });
     (req.upserts || []).forEach(function(u){
-      try{ res.created[u.id] = upsert_(cal, tz, stz, u); }
+      try{ res.created[u.id] = upsert_(ctx, tz, stz, u); }
       catch(err){ res.errors.push({id:u.id, error:String(err)}); }
     });
     if(req.check){
       res.found = [];
       req.check.forEach(function(id){
-        try{ var ev = live_(cal, id); if(ev && !ev.isRecurringEvent()) res.found.push(info_(ev, tz, stz)); }catch(err){}
+        try{ var ev = find_(ctx, id); if(ev && !ev.isRecurringEvent()) res.found.push(info_(ev, tz, stz)); }catch(err){}
       });
     }
     if(req.from && req.to){
@@ -1168,6 +1170,18 @@ function handle_(req){
 }
 
 function day_(dateStr, zone, hm){ return Utilities.parseDate(dateStr + ' ' + hm, zone, 'yyyy-MM-dd HH:mm'); }
+
+// ID로 일정 찾기. 아이폰 등 다른 앱에서 만든 일정은 getEventById로 찾지 못할 수 있어
+// 동기화 범위의 일정 목록에서 먼저 찾는다.
+function find_(ctx, id){
+  if(!ctx.map && ctx.range){
+    ctx.map = {};
+    ctx.cal.getEvents(day_(ctx.range[0], Session.getScriptTimeZone(), '00:00'), day_(ctx.range[1], Session.getScriptTimeZone(), '23:59'))
+      .forEach(function(ev){ var k = ev.getId(); if(!ctx.map[k]) ctx.map[k] = ev; });
+  }
+  if(ctx.map && ctx.map[id]) return ctx.map[id];
+  return live_(ctx.cal, id);
+}
 
 // 삭제된 일정은 getEventById가 계속 돌려줄 수 있으므로 실제 목록에 있는지 확인
 function live_(cal, id){
@@ -1181,8 +1195,11 @@ function live_(cal, id){
   return null;
 }
 
-function upsert_(cal, tz, stz, u){
-  var ev = u.eventId ? live_(cal, u.eventId) : null;
+function upsert_(ctx, tz, stz, u){
+  var cal = ctx.cal;
+  var ev = u.eventId ? find_(ctx, u.eventId) : null;
+  // 연결된 일정을 찾지 못했을 때 새로 만들면 중복이 생기므로 만들지 않는다
+  if(u.eventId && !ev) throw new Error('연결된 캘린더 일정을 찾을 수 없습니다');
   if(ev && ev.isRecurringEvent()) throw new Error('반복 일정은 앱에서 수정할 수 없습니다');
   var start = u.time ? day_(u.date, tz, u.time) : null;
   if(!ev){
@@ -2738,6 +2755,8 @@ let gcalLastRun = 0;
 let gcalStatus  = '';    // 마지막 동기화 결과 문구
 let gcalError   = false;
 const GCAL_PAST_DAYS = 90, GCAL_FUTURE_DAYS = 730, GCAL_CHUNK = 20;
+const GCAL_SCRIPT_VERSION = 2;   // 이보다 낮은 스크립트는 다시 배포해야 함
+const GCAL_OLD_SCRIPT_MSG = '구글 스크립트가 이전 버전입니다. [설정]에서 스크립트 코드를 다시 복사해 붙여넣고, 배포 관리에서 새 버전으로 배포하세요.';
 const GCAL_TYPE_LABEL = {confirmed:'동반자 확정', open:'동반자 미정', planned:'예약 예정'};
 
 function gcalRef(){ return db.collection('users').doc(currentUser.uid).collection('settings').doc('gcal'); }
@@ -2862,7 +2881,9 @@ async function gcalSync(opts){
 
     // 1) 대기 중인 삭제 반영 + 캘린더 일정 목록
     const pend=[...(gcalCfg.pendingDeletes||[])];
-    const r=await gcalCall({deletes:pend, from, to});
+    const range=[from,to];
+    const r=await gcalCall({deletes:pend, from, to, range});
+    if((r.v||1) < GCAL_SCRIPT_VERSION) throw new Error(GCAL_OLD_SCRIPT_MSG);   // 이전 스크립트는 중복을 만들 수 있어 중단
     if(pend.length){
       gcalCfg.pendingDeletes=(gcalCfg.pendingDeletes||[]).filter(x=>!pend.includes(x));
       await gcalSaveCfg();
@@ -2930,7 +2951,7 @@ async function gcalSync(opts){
     // 3) 연결돼 있었는데 목록에 없는 일정: 날짜가 범위 밖으로 옮겨졌는지 확인 후 삭제 여부 결정
     if(missing.length){
       const ids=missing.filter(s=>!s.gcalRecurring).map(s=>s.gcalEventId);
-      const found=ids.length ? ((await gcalCall({check:ids})).found||[]) : [];
+      const found=ids.length ? ((await gcalCall({check:ids, range})).found||[]) : [];
       const fmap=new Map(found.map(e=>[e.eventId,e]));
       const gone=[];
       for(const s of missing){
@@ -2967,10 +2988,10 @@ async function gcalSync(opts){
       stat.errors+=(r2.errors||[]).length;
       if((r2.errors||[]).length) console.error('캘린더 반영 오류:',r2.errors);
     };
-    if(!upserts.length && orphanDeletes.length) await gcalCall({deletes:orphanDeletes});
+    if(!upserts.length && orphanDeletes.length) await gcalCall({deletes:orphanDeletes, range});
     for(let i=0;i<upserts.length;i+=GCAL_CHUNK){
       const chunk=upserts.slice(i,i+GCAL_CHUNK);
-      applyResult(chunk, await gcalCall({upserts:chunk, deletes:i===0?orphanDeletes:[]}));
+      applyResult(chunk, await gcalCall({upserts:chunk, deletes:i===0?orphanDeletes:[], range}));
       // 중간에 끊겨도 연결 정보가 남도록 묶음마다 저장
       for(const u of chunk){
         const d=fsUpd.get(u.id);
@@ -3078,6 +3099,7 @@ async function gcalConnect(){
   try{
     const cfg={...(gcalCfg||{}), url, key:gcalDraft.key, calName};
     const r=await gcalCall({action:'ping'}, cfg);
+    if((r.v||1) < GCAL_SCRIPT_VERSION) throw new Error(GCAL_OLD_SCRIPT_MSG);
     gcalCfg={pendingDeletes:[], ignored:[], ...cfg, calName:r.calendar||calName};
     await gcalSaveCfg();
     closeModal('gcalModal');
