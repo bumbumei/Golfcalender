@@ -438,6 +438,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .cost-box-label{font-size:10px;color:var(--tm);font-weight:600;letter-spacing:.06em;text-transform:uppercase;}
 .cost-box-val{font-size:15px;font-weight:700;color:var(--gd);margin-top:5px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;}
 
+/* ── 구글 캘린더 동기화 ── */
+.gcal-line{font-size:13px;color:var(--tm);line-height:1.6;}
+.gcal-line strong{color:var(--gd);font-weight:600;}
+.gcal-err{color:#A34A3A;}
+.gcal-step{display:flex;flex-direction:column;gap:8px;}
+.gcal-step-t{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--gd);}
+.gcal-num{width:22px;height:22px;border-radius:50%;background:var(--g);color:#FDFBF3;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+.gcal-ol{margin:0;padding-left:20px;font-size:13px;color:var(--tx);line-height:1.7;}
+.gcal-ol a{color:var(--g);font-weight:600;}
+.gcal-help{font-size:12px;color:var(--tm);line-height:1.6;}
+.gcal-code{height:96px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:1.5;resize:vertical;white-space:pre;}
+
 /* ── 모달 (바텀시트 - paper, no glass) ── */
 .overlay{position:fixed;inset:0;background:rgba(30,58,43,.30);z-index:200;display:flex;align-items:flex-end;animation:fadeIn .3s var(--ease-out);}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
@@ -878,6 +890,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
     <div style="display:flex;align-items:center;gap:8px;"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#7FA6C0;flex-shrink:0;"></span><strong style="color:var(--pl)">예약 예정</strong><span>— 아직 예약 전, 계획 단계</span></div>
   </div>
 
+  <!-- 구글 캘린더 동기화 -->
+  <div class="sec-title"><svg class="icon" aria-hidden="true"><use href="#i-calendar-check"/></svg>구글 캘린더 동기화</div>
+  <div id="gcalCard" class="acct-card"></div>
+
   <!-- 계정 섹션 -->
   <div class="sec-title"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>계정</div>
   <div id="acctCard" class="acct-card"></div>
@@ -1042,6 +1058,181 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
     </div>
   </div>
 </div>
+
+<!-- 구글 캘린더 동기화 설정 모달 -->
+<div class="overlay" id="gcalModal" style="display:none;" onclick="if(event.target===this)closeModal('gcalModal')" role="dialog" aria-modal="true" aria-labelledby="gcalTitle">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <div class="sheet-title" id="gcalTitle" style="display:inline-flex;align-items:center;gap:8px;"><svg class="icon" aria-hidden="true" style="width:18px;height:18px;color:var(--g);"><use href="#i-calendar-check"/></svg>구글 캘린더 연결</div>
+      <button class="sheet-close" onclick="closeModal('gcalModal')" aria-label="닫기"><svg class="icon" aria-hidden="true" style="width:20px;height:20px;"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="form-body">
+      <div class="gcal-step">
+        <div class="gcal-step-t"><span class="gcal-num">1</span>동기화할 구글 캘린더 이름</div>
+        <input class="finput" type="text" id="gcal-name" placeholder="Golf일정" oninput="gcalRefreshCode()">
+        <div class="gcal-help">구글 캘린더에 보이는 이름 그대로 입력하세요. 이름을 바꾸면 2번 코드를 다시 복사해 붙여넣어야 합니다.</div>
+      </div>
+      <div class="gcal-step">
+        <div class="gcal-step-t"><span class="gcal-num">2</span>스크립트 만들기</div>
+        <ol class="gcal-ol">
+          <li><a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a>에서 새 프로젝트를 엽니다.</li>
+          <li>기존 코드를 모두 지우고, 아래 코드를 복사해 붙여넣은 뒤 저장합니다.</li>
+        </ol>
+        <button type="button" class="btn-cancel" style="margin-top:0;" onclick="gcalCopyCode()">스크립트 코드 복사</button>
+        <textarea class="finput gcal-code" id="gcal-code" readonly aria-label="스크립트 코드"></textarea>
+      </div>
+      <div class="gcal-step">
+        <div class="gcal-step-t"><span class="gcal-num">3</span>웹 앱으로 배포</div>
+        <ol class="gcal-ol">
+          <li>오른쪽 위 <b>배포 → 새 배포</b>를 누릅니다.</li>
+          <li>유형은 <b>웹 앱</b>, 실행 계정은 <b>나</b>, 액세스 권한은 <b>모든 사용자</b>로 고릅니다.</li>
+          <li><b>배포</b>를 누르고 캘린더 접근 권한을 승인합니다. "확인되지 않은 앱" 화면이 나오면 <b>고급 → (프로젝트 이름)(으)로 이동</b>을 누릅니다.</li>
+          <li>표시된 <b>웹 앱 URL</b>을 복사해 아래에 붙여넣습니다.</li>
+        </ol>
+        <input class="finput" type="url" id="gcal-url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+      </div>
+      <div class="gcal-help" id="gcal-msg" role="status"></div>
+      <button class="btn-save" id="gcal-connect" onclick="gcalConnect()"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>연결 테스트 후 저장</button>
+      <button class="btn-cancel" onclick="closeModal('gcalModal')">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 구글 Apps Script 코드 템플릿 (설정 화면에서 키·캘린더 이름을 채워 복사) -->
+<script type="text/plain" id="gasTemplate">
+/**
+ * 골프 캘린더 ↔ 구글 캘린더 동기화 (Google Apps Script 웹 앱)
+ * 골프 캘린더 앱의 [관리 > 구글 캘린더 동기화]에서 복사한 코드입니다.
+ * 배포: 배포 > 새 배포 > 유형 "웹 앱" > 실행 계정 "나" > 액세스 권한 "모든 사용자"
+ */
+var SECRET   = '__KEY__';
+var CAL_NAME = __CALNAME__;
+var TAG      = 'golfApp';
+var HOURS    = 5;   // 티오프 시간이 있는 일정의 기본 길이(시간)
+
+function doGet(){ return out_({ok:true, message:'Golf Calendar sync is running'}); }
+
+function doPost(e){
+  var res;
+  try{
+    var req = JSON.parse(e.postData.contents);
+    res = (req.key !== SECRET) ? {ok:false, error:'unauthorized'} : handle_(req);
+  }catch(err){
+    res = {ok:false, error:String((err && err.message) || err)};
+  }
+  return out_(res);
+}
+
+// 편집기에서 한 번 실행하면 캘린더 권한 승인 창이 뜹니다 (배포 시 승인했다면 불필요)
+function authorize(){ Logger.log('연결된 캘린더: ' + getCal_().getName()); }
+
+function out_(o){
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function getCal_(){
+  var c = CalendarApp.getOwnedCalendarsByName(CAL_NAME);
+  if(!c.length) c = CalendarApp.getCalendarsByName(CAL_NAME);
+  if(!c.length) throw new Error('캘린더를 찾을 수 없습니다: ' + CAL_NAME);
+  return c[0];
+}
+
+function handle_(req){
+  var cal = getCal_(), tz = cal.getTimeZone(), stz = Session.getScriptTimeZone();
+  var res = {ok:true, calendar:cal.getName(), created:{}, errors:[]};
+  if(req.action === 'ping') return res;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try{
+    (req.deletes || []).forEach(function(id){
+      try{ var ev = live_(cal, id); if(ev && !ev.isRecurringEvent()) ev.deleteEvent(); }
+      catch(err){ res.errors.push({eventId:id, error:String(err)}); }
+    });
+    (req.upserts || []).forEach(function(u){
+      try{ res.created[u.id] = upsert_(cal, tz, stz, u); }
+      catch(err){ res.errors.push({id:u.id, error:String(err)}); }
+    });
+    if(req.check){
+      res.found = [];
+      req.check.forEach(function(id){
+        try{ var ev = live_(cal, id); if(ev && !ev.isRecurringEvent()) res.found.push(info_(ev, tz, stz)); }catch(err){}
+      });
+    }
+    if(req.from && req.to){
+      res.events = cal.getEvents(day_(req.from, stz, '00:00'), day_(req.to, stz, '23:59'))
+        .map(function(ev){ return info_(ev, tz, stz); });
+    }
+  } finally { lock.releaseLock(); }
+  return res;
+}
+
+function day_(dateStr, zone, hm){ return Utilities.parseDate(dateStr + ' ' + hm, zone, 'yyyy-MM-dd HH:mm'); }
+
+// 삭제된 일정은 getEventById가 계속 돌려줄 수 있으므로 실제 목록에 있는지 확인
+function live_(cal, id){
+  var ev = cal.getEventById(id);
+  if(!ev) return null;
+  try{
+    var st = ev.isAllDayEvent() ? ev.getAllDayStartDate() : ev.getStartTime();
+    var near = cal.getEvents(new Date(st.getTime() - 86400000), new Date(st.getTime() + 2 * 86400000));
+    for(var i = 0; i < near.length; i++) if(near[i].getId() === id) return ev;
+  }catch(err){}
+  return null;
+}
+
+function upsert_(cal, tz, stz, u){
+  var ev = u.eventId ? live_(cal, u.eventId) : null;
+  if(ev && ev.isRecurringEvent()) throw new Error('반복 일정은 앱에서 수정할 수 없습니다');
+  var start = u.time ? day_(u.date, tz, u.time) : null;
+  if(!ev){
+    ev = start
+      ? cal.createEvent(u.title, start, new Date(start.getTime() + HOURS * 3600000))
+      : cal.createAllDayEvent(u.title, day_(u.date, stz, '12:00'));
+    Utilities.sleep(120);
+  } else {
+    var cur = info_(ev, tz, stz);
+    if(cur.title !== u.title) ev.setTitle(u.title);
+    if(cur.date !== u.date || cur.time !== (u.time || '')){
+      if(start){
+        var dur = ev.isAllDayEvent() ? HOURS * 3600000 : (ev.getEndTime().getTime() - ev.getStartTime().getTime());
+        ev.setTime(start, new Date(start.getTime() + dur));
+      } else {
+        ev.setAllDayDate(day_(u.date, stz, '12:00'));
+      }
+    }
+  }
+  if(plain_(ev.getDescription()) !== (u.desc || '')) ev.setDescription(u.desc || '');
+  if((ev.getLocation() || '') !== (u.location || '')) ev.setLocation(u.location || '');
+  if(ev.getTag(TAG) !== u.tag) ev.setTag(TAG, u.tag);
+  return ev.getId();
+}
+
+function info_(ev, tz, stz){
+  var all = ev.isAllDayEvent();
+  return {
+    eventId: ev.getId(),
+    tag: ev.getTag(TAG) || '',
+    title: String(ev.getTitle() || '').trim(),
+    date: all ? Utilities.formatDate(ev.getAllDayStartDate(), stz, 'yyyy-MM-dd')
+              : Utilities.formatDate(ev.getStartTime(), tz, 'yyyy-MM-dd'),
+    time: all ? '' : Utilities.formatDate(ev.getStartTime(), tz, 'HH:mm'),
+    desc: plain_(ev.getDescription()),
+    recurring: ev.isRecurringEvent()
+  };
+}
+
+// 구글 캘린더 웹에서 편집하면 설명이 HTML로 바뀔 수 있어 일반 텍스트로 정리
+function plain_(s){
+  s = String(s || '').replace(/\r/g, '');
+  if(/<\/?(br|p|div|span|a|b|i|u|ul|ol|li)\b[^>]*>/i.test(s)){
+    s = s.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li)>/gi, '\n').replace(/<[^>]+>/g, '')
+         .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+         .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  }
+  return s.trim();
+}
+</script>
 
 <!-- 사진 전체화면 -->
 <div class="photo-fs" id="photoFS" style="display:none;" onclick="closeModal('photoFS')">
@@ -1252,6 +1443,7 @@ auth.onAuthStateChanged(async (user) => {
     document.getElementById('adminPanel').style.display = 'none';
     renderHeaderUser();
     renderAll();
+    gcalSync();   // 구글 캘린더와 동기화 (연결된 경우)
   } else {
     currentUser = null;
     currentUserData = null;
@@ -1428,6 +1620,9 @@ async function loadUserData(){
   // alarms 로드
   const alarmsDoc = await db.collection('users').doc(uid).collection('settings').doc('alarms').get();
   confirmedAlarms = alarmsDoc.exists ? alarmsDoc.data().list : [];
+
+  // 구글 캘린더 동기화 설정 로드
+  await gcalLoad();
 }
 
 // 폼 상태
@@ -1930,7 +2125,7 @@ async function cancelReserve(id){
     await deleteSharedCopies(id);
     await db.collection('users').doc(currentUser.uid).collection('schedules').doc(id).delete();
     schedules=schedules.filter(x=>x.id!==id);
-    await saveData(); renderAll(); alert('✅ 예약이 취소되었습니다.');
+    await saveData(); renderAll(); gcalOnDelete([s]); alert('✅ 예약이 취소되었습니다.');
   }
 }
 function reqNotif(){
@@ -1954,6 +2149,7 @@ function renderManage(){
       <div><span class="manage-name">${c}</span>${DEFAULT_COURSES.includes(c)?'<span class="default-badge">기본</span>':''}</div>
       <button class="btn-del-course" onclick="delCourse(${i})">삭제</button>
     </div>`).join('');
+  renderGcalCard();
   renderAcctCard();
 }
 function renderAcctCard(){
@@ -2252,6 +2448,7 @@ async function saveSchedule(){
     schedules=schedules.map(s=>s.id===editId?{...s,...obj}:s);
     await saveData(); closeModal('formModal'); renderAll();
     await shareWithCompanions(obj,editId);
+    gcalQueue();
     return;
   }
 
@@ -2273,6 +2470,7 @@ async function saveSchedule(){
   // 등록된 사용자 동반자에게 일정 공유 (반복 일정은 각각 공유)
   for(const c of created) await shareWithCompanions(c, c.id);
   if(created.length>1) showToast(`${created.length}개의 반복 일정이 등록되었습니다`);
+  gcalQueue();
 }
 async function delSchedule(id){
   const s=schedules.find(x=>x.id===id);
@@ -2295,6 +2493,7 @@ async function delSchedule(id){
   schedules=schedules.filter(x=>!delIds.has(x.id));
   await saveData(); renderAll();
   if(targets.length>1) showToast(`${targets.length}개의 일정을 삭제했습니다`);
+  gcalOnDelete(targets);
 }
 
 // ── 토스트 알림 ──
@@ -2525,6 +2724,381 @@ function renderPhotoArea(){
     <input type="file" id="photoInput" accept="image/*" multiple style="display:none" onchange="handlePhotos(event)">`;
 }
 function removePhoto(i){ formPhotos.splice(i,1); renderPhotoArea(); }
+
+// ═══════════════════════════════════════
+// 구글 캘린더 동기화 (Google Apps Script 웹 앱 경유)
+//  - 앱 일정 ↔ 구글 캘린더(전용 캘린더) 양방향
+//  - 설정(스크립트 URL·비밀 키)은 사용자별 Firestore settings/gcal 에만 저장
+// ═══════════════════════════════════════
+let gcalCfg   = null;    // {url,key,calName,pendingDeletes:[],ignored:[],lastSync}
+let gcalBusy  = false;
+let gcalAgain = false;
+let gcalTimer = null;
+let gcalLastRun = 0;
+let gcalStatus  = '';    // 마지막 동기화 결과 문구
+let gcalError   = false;
+const GCAL_PAST_DAYS = 90, GCAL_FUTURE_DAYS = 730, GCAL_CHUNK = 20;
+const GCAL_TYPE_LABEL = {confirmed:'동반자 확정', open:'동반자 미정', planned:'예약 예정'};
+
+function gcalRef(){ return db.collection('users').doc(currentUser.uid).collection('settings').doc('gcal'); }
+async function gcalLoad(){
+  gcalCfg=null; gcalStatus=''; gcalError=false;
+  try{ const d=await gcalRef().get(); if(d.exists) gcalCfg=d.data(); }catch(e){ console.error('동기화 설정 로드 실패:',e); }
+}
+async function gcalSaveCfg(){ if(gcalCfg) await gcalRef().set(gcalCfg); }
+function gcalOn(){ return !!(gcalCfg && gcalCfg.url && gcalCfg.key); }
+function gcalTag(id){ return currentUser.uid+':'+id; }
+function gcalNewKey(){
+  const a=new Uint8Array(24); crypto.getRandomValues(a);
+  return Array.from(a,b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+// ── 일정 ↔ 캘린더 이벤트 변환 ──
+function gcalNorm(t){ return String(t||'').replace(/\r/g,'').trim(); }
+function gcalTitle(s){
+  const c=(s.courses||[]).join(', ')||'골프';
+  return '⛳ '+c+(s.courseName?' '+s.courseName:'');
+}
+function gcalDesc(s){
+  const lines=[];
+  if(GCAL_TYPE_LABEL[s.type]) lines.push('상태: '+GCAL_TYPE_LABEL[s.type]);
+  if((s.companions||[]).length) lines.push('동반자: '+s.companions.join(', '));
+  if(gcalNorm(s.memo)) lines.push('메모: '+gcalNorm(s.memo));
+  if(s.checkinUrl) lines.push('체크인: '+s.checkinUrl);
+  return lines.join('\n');
+}
+function gcalSig(date,time,title,desc){ return [date,time||'',gcalNorm(title),gcalNorm(desc)].join('\u0001'); }
+function gcalLocalSig(s){ return gcalSig(s.date,s.time,gcalTitle(s),gcalDesc(s)); }
+function gcalParseTitle(t){ return gcalNorm(t).replace(/^⛳\s*/,'').trim()||'골프'; }
+function gcalParseDesc(desc){
+  const out={type:'',companions:[],memo:'',checkinUrl:''};
+  const memo=[];
+  gcalNorm(desc).split('\n').forEach(line=>{
+    let m;
+    if((m=line.match(/^\s*상태\s*[:：]\s*(.*)$/))){
+      const k=Object.keys(GCAL_TYPE_LABEL).find(x=>GCAL_TYPE_LABEL[x]===m[1].trim());
+      if(k) out.type=k; else memo.push(line);
+    } else if((m=line.match(/^\s*동반자\s*[:：]\s*(.*)$/))){
+      m[1].split(/[,，、]/).map(x=>x.trim()).filter(Boolean).forEach(x=>{ if(!out.companions.includes(x)) out.companions.push(x); });
+    } else if((m=line.match(/^\s*체크인\s*[:：]\s*(.*)$/))){
+      out.checkinUrl=normalizeUrl(m[1].trim());
+    } else if((m=line.match(/^\s*메모\s*[:：]\s?(.*)$/))){
+      memo.push(m[1]);
+    } else memo.push(line);
+  });
+  out.memo=memo.join('\n').trim();
+  return out;
+}
+// 캘린더에서 바뀐 내용을 앱 일정에 반영할 필드 계산 (바뀐 부분만 해석)
+function gcalRemoteFields(s,ev){
+  const upd={date:ev.date, time:ev.time||''};
+  if(gcalNorm(ev.title)!==gcalNorm(gcalTitle(s))){ upd.courses=[gcalParseTitle(ev.title)]; upd.courseName=''; }
+  if(gcalNorm(ev.desc)!==gcalNorm(gcalDesc(s))){
+    const p=gcalParseDesc(ev.desc);
+    upd.companions=p.companions; upd.memo=p.memo; upd.checkinUrl=p.checkinUrl;
+    if(p.type) upd.type=p.type;
+  }
+  return upd;
+}
+function gcalPayload(s){
+  return {id:s.id, eventId:s.gcalEventId||'', tag:gcalTag(s.id), date:s.date, time:s.time||'',
+          title:gcalTitle(s), desc:gcalDesc(s), location:(s.courses||[]).join(', ')};
+}
+
+async function gcalCall(payload, cfg){
+  cfg=cfg||gcalCfg;
+  let text;
+  try{
+    const res=await fetch(cfg.url,{method:'POST',redirect:'follow',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({key:cfg.key,...payload})});
+    text=await res.text();
+  }catch(e){ throw new Error('스크립트에 연결할 수 없습니다. 인터넷 연결과 웹 앱 URL을 확인하세요.'); }
+  let j;
+  try{ j=JSON.parse(text); }
+  catch(e){ throw new Error('스크립트 응답을 읽을 수 없습니다. 배포할 때 액세스 권한을 "모든 사용자"로 했는지 확인하세요.'); }
+  if(!j.ok) throw new Error(j.error==='unauthorized' ? '비밀 키가 일치하지 않습니다. 스크립트 코드를 다시 복사해 붙여넣고 새 버전으로 배포하세요.' : (j.error||'알 수 없는 오류'));
+  return j;
+}
+
+function gcalQueue(){
+  if(!gcalOn()) return;
+  clearTimeout(gcalTimer);
+  gcalTimer=setTimeout(()=>gcalSync(), 1200);
+}
+
+// 삭제된 앱 일정을 캘린더에서도 지우도록 예약
+async function gcalOnDelete(list){
+  if(!gcalOn()) return;
+  let ch=false;
+  for(const t of list){
+    if(!t || !t.gcalEventId) continue;
+    if(t.gcalRecurring){ gcalCfg.ignored=[...(gcalCfg.ignored||[]), t.gcalEventId]; }
+    else { gcalCfg.pendingDeletes=[...(gcalCfg.pendingDeletes||[]), t.gcalEventId]; }
+    ch=true;
+  }
+  try{ if(ch) await gcalSaveCfg(); }catch(e){ console.error(e); }
+  gcalQueue();
+}
+
+async function gcalSync(opts){
+  opts=opts||{};
+  if(!gcalOn() || !currentUser) return;
+  if(gcalBusy){ gcalAgain=true; return; }
+  gcalBusy=true; gcalLastRun=Date.now();
+  gcalSetStatus('동기화 중…', false);
+  const stat={pushed:0, pulled:0, imported:0, removed:0, errors:0};
+  try{
+    const uid=currentUser.uid;
+    const col=db.collection('users').doc(uid).collection('schedules');
+    const todayStr=toDateStr(new Date());
+    const from=addDaysStr(todayStr,-GCAL_PAST_DAYS), to=addDaysStr(todayStr,GCAL_FUTURE_DAYS);
+    const inRange=d=>!!d && d>=from && d<=to;
+    const keyOf=ev=>ev.recurring ? ev.eventId+'|'+ev.date : ev.eventId;
+    const findS=id=>schedules.find(x=>x.id===id);
+    const fsUpd=new Map();   // scheduleId → 변경 필드
+    const mark=(s,data)=>{ Object.assign(s,data); fsUpd.set(s.id,{...(fsUpd.get(s.id)||{}),...data}); };
+    const upserts=[], toShare=new Set();
+
+    // 1) 대기 중인 삭제 반영 + 캘린더 일정 목록
+    const pend=[...(gcalCfg.pendingDeletes||[])];
+    const r=await gcalCall({deletes:pend, from, to});
+    if(pend.length){
+      gcalCfg.pendingDeletes=(gcalCfg.pendingDeletes||[]).filter(x=>!pend.includes(x));
+      await gcalSaveCfg();
+    }
+    const evMap=new Map((r.events||[]).map(ev=>[keyOf(ev),ev]));
+    const tagMap=new Map();
+    evMap.forEach(ev=>{ if(ev.tag && !ev.recurring) tagMap.set(ev.tag,ev); });
+    const seen=new Set(), missing=[];
+
+    // 앱 일정과 캘린더 이벤트를 비교해 어느 쪽을 반영할지 결정
+    const reconcile=(s,ev)=>{
+      const rs=gcalSig(ev.date,ev.time,ev.title,ev.desc);
+      const ls=gcalLocalSig(s);
+      if(s.gcalRecurring){   // 캘린더에서 만든 반복 일정: 캘린더 → 앱 방향만
+        if(rs!==s.gcalSig){ mark(s,{...gcalRemoteFields(s,ev), gcalSig:rs}); stat.pulled++; }
+        return;
+      }
+      if(ls!==s.gcalSig){                       // 앱에서 바뀜 → 캘린더에 반영
+        if(ls===rs && ev.tag===gcalTag(s.id)) mark(s,{gcalSig:rs});
+        else upserts.push(gcalPayload(s));
+      } else if(rs!==s.gcalSig){                // 캘린더에서 바뀜 → 앱에 반영
+        mark(s,{...gcalRemoteFields(s,ev), gcalSig:rs}); stat.pulled++;
+        if(!s.sharedFrom) toShare.add(s.id);
+        if(gcalLocalSig(s)!==rs) upserts.push(gcalPayload(s));   // 표기 정리
+      } else if(ev.tag!==gcalTag(s.id)){
+        upserts.push(gcalPayload(s));
+      }
+    };
+
+    for(const s of [...schedules]){
+      if(!s.gcalEventId){
+        const ad=tagMap.get(gcalTag(s.id));        // 이전 동기화가 중간에 끊긴 경우 다시 연결
+        if(ad) mark(s,{gcalEventId:ad.eventId, gcalSig:''});
+      }
+      if(!s.gcalEventId){ if(inRange(s.date)) upserts.push(gcalPayload(s)); continue; }
+      const ev=evMap.get(s.gcalEventId);
+      if(!ev){ if(inRange(s.date)) missing.push(s); continue; }
+      seen.add(s.gcalEventId);
+      reconcile(s,ev);
+    }
+
+    // 2) 캘린더에만 있는 일정 → 앱으로 가져오기 / 앱에서 지워진 일정 → 캘린더에서 삭제
+    const ignored=new Set(gcalCfg.ignored||[]);
+    const orphanDeletes=[];
+    for(const [k,ev] of evMap){
+      if(seen.has(k)) continue;
+      if(ev.tag){
+        if(ev.tag.indexOf(uid+':')===0 && !ev.recurring && !findS(ev.tag.slice(uid.length+1))) orphanDeletes.push(ev.eventId);
+        continue;
+      }
+      if(ignored.has(k) || !inRange(ev.date)) continue;
+      const p=gcalParseDesc(ev.desc);
+      const o={date:ev.date, time:ev.time||'', type:p.type||(p.companions.length?'confirmed':'open'),
+        courses:[gcalParseTitle(ev.title)], courseName:'', companions:p.companions,
+        green:0, cart:0, caddy:0, other:0, memo:p.memo, checkinUrl:p.checkinUrl, photos:[],
+        gcalEventId:k, gcalSig:gcalSig(ev.date,ev.time,ev.title,ev.desc)};
+      if(ev.recurring) o.gcalRecurring=true;
+      const ref=await col.add(o);
+      const s={...o,id:ref.id};
+      schedules.push(s); stat.imported++;
+      toShare.add(s.id);
+      if(!ev.recurring) upserts.push(gcalPayload(s));   // 앱 일정과 연결 표시 + 제목 표기 정리
+    }
+
+    // 3) 연결돼 있었는데 목록에 없는 일정: 날짜가 범위 밖으로 옮겨졌는지 확인 후 삭제 여부 결정
+    if(missing.length){
+      const ids=missing.filter(s=>!s.gcalRecurring).map(s=>s.gcalEventId);
+      const found=ids.length ? ((await gcalCall({check:ids})).found||[]) : [];
+      const fmap=new Map(found.map(e=>[e.eventId,e]));
+      const gone=[];
+      for(const s of missing){
+        const ev=fmap.get(s.gcalEventId);
+        if(ev && !s.gcalRecurring) reconcile(s,ev); else gone.push(s);
+      }
+      if(gone.length){
+        const unlink=s=>{ mark(s,{gcalEventId:'', gcalSig:'', gcalRecurring:false}); upserts.push(gcalPayload(s)); };
+        if(opts.relink){
+          gone.forEach(unlink);
+        } else if(document.getElementById('formModal').style.display==='none' && !document.hidden){
+          const names=gone.slice(0,5).map(s=>`· ${s.date} ${(s.courses||[]).join(', ')}`).join('\n')+(gone.length>5?`\n… 외 ${gone.length-5}건`:'');
+          if(confirm(`구글 캘린더에서 삭제된 일정이 ${gone.length}건 있습니다.\n${names}\n\n확인: 앱에서도 삭제합니다.\n취소: 앱 일정을 유지하고 캘린더에 다시 등록합니다.`)){
+            for(const s of gone){
+              await deleteSharedCopies(s.id);
+              await col.doc(s.id).delete();
+              fsUpd.delete(s.id);
+              schedules=schedules.filter(x=>x.id!==s.id);
+              stat.removed++;
+            }
+          } else gone.forEach(unlink);
+        }
+        // 폼이 열려 있거나 화면이 숨겨진 상태면 다음 동기화 때 다시 묻는다
+      }
+    }
+
+    // 4) 앱 → 캘린더 반영
+    const applyResult=(chunk,r2)=>{
+      for(const u of chunk){
+        const eid=(r2.created||{})[u.id];
+        const s=findS(u.id);
+        if(eid && s){ mark(s,{gcalEventId:eid, gcalSig:gcalSig(u.date,u.time,u.title,u.desc)}); stat.pushed++; }
+      }
+      stat.errors+=(r2.errors||[]).length;
+      if((r2.errors||[]).length) console.error('캘린더 반영 오류:',r2.errors);
+    };
+    if(!upserts.length && orphanDeletes.length) await gcalCall({deletes:orphanDeletes});
+    for(let i=0;i<upserts.length;i+=GCAL_CHUNK){
+      const chunk=upserts.slice(i,i+GCAL_CHUNK);
+      applyResult(chunk, await gcalCall({upserts:chunk, deletes:i===0?orphanDeletes:[]}));
+      // 중간에 끊겨도 연결 정보가 남도록 묶음마다 저장
+      for(const u of chunk){
+        const d=fsUpd.get(u.id);
+        if(d){ fsUpd.delete(u.id); try{ await col.doc(u.id).update(d); }catch(e){ console.error(e); } }
+      }
+    }
+    for(const [id,d] of fsUpd){ try{ await col.doc(id).update(d); }catch(e){ console.error(e); } }
+
+    // 캘린더에서 들어온 변경을 등록된 동반자에게 공유
+    for(const id of toShare){ const s=findS(id); if(s && !s.sharedFrom) await shareWithCompanions(s,id); }
+
+    gcalCfg.lastSync=Date.now();
+    await gcalSaveCfg();
+    const parts=[];
+    if(stat.imported) parts.push(`가져옴 ${stat.imported}건`);
+    if(stat.pulled)   parts.push(`캘린더 변경 반영 ${stat.pulled}건`);
+    if(stat.pushed)   parts.push(`캘린더에 반영 ${stat.pushed}건`);
+    if(stat.removed)  parts.push(`삭제 ${stat.removed}건`);
+    if(stat.errors)   parts.push(`실패 ${stat.errors}건`);
+    gcalSetStatus(parts.length?parts.join(' · '):'변경 없음', stat.errors>0);
+    if(stat.imported||stat.pulled||stat.removed) renderAll();
+    if(opts.interactive) showToast('구글 캘린더 동기화 완료'+(parts.length?` (${parts.join(', ')})`:''));
+    else if(stat.imported||stat.pulled) showToast(`구글 캘린더에서 ${stat.imported+stat.pulled}건을 반영했습니다`);
+  }catch(e){
+    console.error('구글 캘린더 동기화 실패:',e);
+    gcalSetStatus('동기화 실패: '+(e.message||e), true);
+    if(opts.interactive) alert('구글 캘린더 동기화에 실패했습니다.\n\n'+(e.message||e));
+  }finally{
+    gcalBusy=false;
+    if(gcalAgain){ gcalAgain=false; gcalQueue(); }
+  }
+}
+
+// ── 관리 화면 카드 ──
+function gcalSetStatus(msg,isErr){ gcalStatus=msg; gcalError=!!isErr; renderGcalCard(); }
+function gcalFmtTime(ms){
+  const d=new Date(ms);
+  return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+function gcalEsc(t){ return String(t||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function renderGcalCard(){
+  const el=document.getElementById('gcalCard'); if(!el) return;
+  if(!gcalOn()){
+    el.innerHTML=`
+      <div class="gcal-line">앱 일정을 구글 캘린더와 양방향으로 맞춥니다. 연결하면 아이폰 캘린더와 Claude에서도 같은 일정을 보고 등록할 수 있습니다.</div>
+      <div class="acct-btns"><button class="acct-btn acct-btn-admin" onclick="gcalOpenSetup()"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>연결 설정</button></div>`;
+    return;
+  }
+  el.innerHTML=`
+    <div class="gcal-line"><strong>연결됨</strong> · 캘린더: ${gcalEsc(gcalCfg.calName)}<br>
+      마지막 동기화: ${gcalCfg.lastSync?gcalFmtTime(gcalCfg.lastSync):'아직 없음'}
+      ${gcalStatus?`<br><span class="${gcalError?'gcal-err':''}">${gcalEsc(gcalStatus)}</span>`:''}</div>
+    <div class="acct-btns">
+      <button class="acct-btn acct-btn-admin" onclick="gcalSync({interactive:true})" ${gcalBusy?'disabled':''}><svg class="icon" aria-hidden="true"><use href="#i-repeat"/></svg>지금 동기화</button>
+      <button class="acct-btn" onclick="gcalOpenSetup()"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>설정</button>
+      <button class="acct-btn acct-btn-logout" onclick="gcalDisconnect()">연결 해제</button>
+    </div>
+    <div class="gcal-help">앱을 열 때와 일정을 저장·삭제할 때 자동으로 동기화합니다. 최근 ${GCAL_PAST_DAYS}일부터 앞으로 2년까지의 일정이 대상입니다.</div>`;
+}
+
+// ── 연결 설정 ──
+let gcalDraft=null;   // 설정 중인 값 {key,calName}
+function gcalScriptCode(){
+  const tpl=document.getElementById('gasTemplate').textContent.replace(/^\n/,'');
+  const name=document.getElementById('gcal-name').value.trim()||'Golf일정';
+  return tpl.replace('__KEY__',gcalDraft.key).replace('__CALNAME__',JSON.stringify(name));
+}
+function gcalRefreshCode(){ document.getElementById('gcal-code').value=gcalScriptCode(); }
+function gcalOpenSetup(){
+  gcalDraft={ key:(gcalCfg&&gcalCfg.key)||gcalNewKey(), calName:(gcalCfg&&gcalCfg.calName)||'Golf일정' };
+  document.getElementById('gcal-name').value=gcalDraft.calName;
+  document.getElementById('gcal-url').value=(gcalCfg&&gcalCfg.url)||'';
+  gcalMsg('');
+  gcalRefreshCode();
+  document.getElementById('gcalModal').style.display='flex';
+}
+function gcalMsg(t,isErr){
+  const el=document.getElementById('gcal-msg');
+  el.textContent=t; el.className='gcal-help'+(isErr?' gcal-err':'');
+}
+async function gcalCopyCode(){
+  const code=gcalScriptCode();
+  // 붙여넣은 뒤 화면을 닫았다 열어도 같은 키가 유지되도록 먼저 저장
+  try{
+    gcalCfg={...(gcalCfg||{}), key:gcalDraft.key, calName:document.getElementById('gcal-name').value.trim()||'Golf일정'};
+    await gcalSaveCfg();
+  }catch(e){ console.error(e); }
+  let ok=false;
+  try{ await navigator.clipboard.writeText(code); ok=true; }
+  catch(e){
+    const ta=document.getElementById('gcal-code'); ta.focus(); ta.select();
+    try{ ok=document.execCommand('copy'); }catch(e2){}
+  }
+  if(ok) showToast('스크립트 코드를 복사했습니다');
+  else gcalMsg('자동 복사가 되지 않았습니다. 위 코드 상자를 길게 눌러 전체 선택 후 복사하세요.', true);
+}
+async function gcalConnect(){
+  const url=document.getElementById('gcal-url').value.trim();
+  const calName=document.getElementById('gcal-name').value.trim()||'Golf일정';
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)){
+    gcalMsg('웹 앱 URL 형식이 올바르지 않습니다. https://script.google.com/macros/s/…/exec 형태여야 합니다.', true); return;
+  }
+  const btn=document.getElementById('gcal-connect');
+  btn.disabled=true; gcalMsg('연결을 확인하는 중…');
+  try{
+    const cfg={...(gcalCfg||{}), url, key:gcalDraft.key, calName};
+    const r=await gcalCall({action:'ping'}, cfg);
+    gcalCfg={pendingDeletes:[], ignored:[], ...cfg, calName:r.calendar||calName};
+    await gcalSaveCfg();
+    closeModal('gcalModal');
+    showToast(`구글 캘린더 "${gcalCfg.calName}"에 연결했습니다`);
+    renderGcalCard();
+    gcalSync({interactive:true, relink:true});
+  }catch(e){
+    gcalMsg('연결 실패: '+(e.message||e), true);
+  }finally{ btn.disabled=false; }
+}
+async function gcalDisconnect(){
+  if(!confirm('구글 캘린더 연결을 해제하시겠습니까?\n\n앱과 캘린더에 있는 일정은 그대로 남고, 자동 동기화만 멈춥니다.')) return;
+  try{ await gcalRef().delete(); }catch(e){ console.error(e); }
+  gcalCfg=null; gcalStatus=''; gcalError=false;
+  renderGcalCard();
+}
+
+// 다른 곳(아이폰·Claude)에서 바뀐 일정을 앱으로 돌아왔을 때 반영
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden && gcalOn() && Date.now()-gcalLastRun>120000) gcalSync();
+});
 
 // ═══════════════════════════════════════
 // 전체 렌더
